@@ -1,0 +1,38 @@
+const svg = (body, box = 24) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
+const line = (d) => svg(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+const solid = (d) => svg(`<path d="${d}" fill="currentColor"/>`);
+
+export const icon = {
+  play: solid('M7 4.6c0-.9 1-1.5 1.8-1l11 7.4c.7.5.7 1.5 0 2l-11 7.4c-.8.5-1.8 0-1.8-1z'),
+  pause: solid('M7 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm7 0h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'),
+  next: solid('M2 6.1c0-.8.9-1.3 1.6-.8L11 10.4V6.1c0-.8.9-1.3 1.6-.8l8.7 5.9c.6.4.6 1.2 0 1.6l-8.7 5.9c-.7.5-1.6 0-1.6-.8v-4.3l-7.4 5.1c-.7.5-1.6 0-1.6-.8z'),
+  prev: solid('M22 6.1c0-.8-.9-1.3-1.6-.8L13 10.4V6.1c0-.8-.9-1.3-1.6-.8l-8.7 5.9c-.6.4-.6 1.2 0 1.6l8.7 5.9c.7.5 1.6 0 1.6-.8v-4.3l7.4 5.1c.7.5 1.6 0 1.6-.8z'),
+  shuffle: line('M3 7h3.5c1.5 0 2.8.8 3.6 2l3.8 6c.8 1.2 2.1 2 3.6 2H21M3 17h3.5c1.5 0 2.8-.8 3.6-2M13.9 9c.8-1.2 2.1-2 3.6-2H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5'),
+  repeat: line('M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M17 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4M7 21l-3-3 3-3'),
+  more: svg('<g fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g>'),
+  back: line('M15 4l-8 8 8 8'),
+  undo: line('M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9'),
+  down: line('M4 9l8 7 8-7'),
+  plus: line('M12 5v14M5 12h14'),
+  check: line('M4.5 12.5l5 5 10-11'),
+  close: line('M6 6l12 12M18 6L6 18'),
+  star: line('M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z'),
+  starred: solid('M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.4l-5.9 3.2 1.2-6.6L2.5 9.4l6.6-.9z'),
+  home: solid('M11.3 3.3a1 1 0 0 1 1.4 0l8 7.5a1 1 0 0 1 .3.7V19a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2v-7.5a1 1 0 0 1 .3-.7z'),
+  search: line('M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20.5 20.5'),
+  library: solid('M9 5.7c0-.5.3-.9.8-1l9-2c.6-.1 1.2.3 1.2 1V16a3 3 0 1 1-2-2.8V7.2l-7 1.6V18a3 3 0 1 1-2-2.8z'),
+  share: line('M12 15V3.5M8 7l4-3.8L16 7M6 11H5v9.5h14V11h-1'),
+  filter: line('M4 7h16M7 12h10M10 17h4'),
+  similar: line('M3 9c3 0 3 6 6 6s3-6 6-6 3 6 6 6'),
+  queue: line('M4 6h16M4 12h16M4 18h9'),
+  queueNext: line('M4 18h16M4 13h10M4 6h6M17 4v6M14 7h6'),
+  mix: line('M4 4l7 8v8M20 4l-7 8'),
+  link: line('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'),
+  crate: line('M3 8h18l-1.5 12h-15zM6 8V4h12v4M9 13h6'),
+  list: line('M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01'),
+  edit: line('M4 20l1-4L16.5 4.5l3 3L8 19z'),
+  trash: line('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'),
+  gear: line('M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4'),
+  sort: line('M7 4v16M3.5 16.5L7 20l3.5-3.5M13 7h8M13 12h6M13 17h4'),
+  eyeOff: line('M4 4l16 16M9 5.5A10 10 0 0 1 21.5 12a14 14 0 0 1-2.5 3.4M6 7.5A13 13 0 0 0 2.5 12 10 10 0 0 0 15 18'),
+};
