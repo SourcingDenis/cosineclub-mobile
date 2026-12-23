@@ -1,41 +1,41 @@
 # Cosine Mobile
 
-Неофициальное мобильное приложение для [cosine.club](https://cosine.club). Вставляете ссылку на YouTube (или SoundCloud, Bandcamp, Spotify, Apple Music) и получаете похожие треки в виде плейлиста. Слушаете карточками: вправо в свой плейлист, влево мимо.
+An unofficial mobile app for [cosine.club](https://cosine.club). Paste a link from YouTube, SoundCloud, Bandcamp, Spotify or Apple Music and get a playlist of tracks that sound like it. Listen to them as cards: swipe right to add a track to your playlist, left to skip it.
 
-## Что умеет
+## Features
 
-- **Свайпы.** Вправо добавляет трек в выбранный плейлист аккаунта cosine.club, влево убирает из колоды, сам плейлист при этом не меняется. Решение можно отменить. После каждых трёх «беру» остаток колоды подстраивается под выбор.
-- **Без повторов.** Услышанное помечается, его можно скрыть во всех списках.
-- **Микс.** Подборка, похожая сразу на 2–10 треков.
-- **Импорт.** Треклист диджей-сета или до 100 ссылок превращаются в плейлист.
-- **Копать глубже.** Продолжает список после 99 треков, которыми ограничен API.
-- **Порядок для сета.** Сортирует плейлист по близости к выбранному треку.
-- **Экспорт.** Очередь YouTube, список для переноса в Apple Music или Spotify, CSV, M3U, JSON.
+- **Swipes.** Right adds the track to a playlist on your cosine.club account. Left drops it from the deck and never changes the playlist you are listening to. Every swipe can be undone. After every three tracks you keep, the rest of the deck is reordered to match your picks.
+- **No repeats.** Heard tracks are marked and can be hidden everywhere.
+- **Mix.** A playlist that sounds like 2 to 10 tracks at once.
+- **Import.** Turns a DJ set tracklist or up to 100 links into a playlist.
+- **Dig deeper.** Continues past the API's limit of 99 similar tracks.
+- **Set order.** Sorts a playlist by how close each track is to the one you pick.
+- **Export.** YouTube queue, a list for moving to Apple Music or Spotify, CSV, M3U and JSON.
 
-## Запуск
+## Running
 
-Нужен Node.js 20 или новее, зависимостей и сборки нет.
+Needs Node.js 20 or newer. There are no dependencies and no build step.
 
 ```bash
 npm start                    # http://127.0.0.1:3000
-HOST=0.0.0.0 npm start       # открыть с телефона в той же сети Wi-Fi
+HOST=0.0.0.0 npm start       # reachable from a phone on the same Wi-Fi
 npm test
 ```
 
-**Vercel.** Импортируйте репозиторий без изменения настроек. Затем на телефоне откройте адрес и выберите «Поделиться → На экран „Домой“». Установка на экран и работа без интернета требуют HTTPS.
+**Vercel.** Import the repository and keep the default settings. Then open the address on your phone and choose Share → Add to Home Screen. Installing the app and using it offline need HTTPS.
 
-**Вход.** Приложению нужен API-ключ со страницы [cosine.club/account/api](https://cosine.club/account/api): другого входа для сторонних приложений у сайта нет. Ключ хранится на устройстве и передаётся только через ваш прокси. Для локального сервера его можно задать переменной `COSINE_API_KEY`; не делайте так вместе с `HOST=0.0.0.0` в чужой сети. Публичная версия эту переменную намеренно не читает, иначе ваши плейлисты мог бы менять любой посетитель.
+**Signing in.** The app needs an API key from [cosine.club/account/api](https://cosine.club/account/api), because the site has no other sign-in for third-party apps. The key is stored on the device and only sent through your own proxy. The local server can also read it from `COSINE_API_KEY`; don't combine that with `HOST=0.0.0.0` on a network you don't trust. The public deployment ignores this variable on purpose, since any visitor could otherwise change your playlists.
 
-## Поделиться ссылкой в приложение
+## Sharing links to the app
 
-- **Android:** установленное приложение появляется в меню «Поделиться» YouTube.
-- **iPhone:** создайте быструю команду, которая принимает URL и открывает `https://ваш-адрес/?url=` + закодированный URL. Или копируйте ссылку и нажимайте «Вставить».
+- **Android:** once installed, the app appears in YouTube's share menu.
+- **iPhone:** create a shortcut that accepts a URL and opens `https://your-address/?url=` followed by the encoded URL. Or copy the link and tap Paste.
 
-## Ограничения
+## Limits
 
-- Звук идёт из плеера YouTube. На телефоне он обычно останавливается, когда экран заблокирован или приложение свёрнуто. Для фона откройте очередь в YouTube через «Экспорт».
-- Новые для cosine.club ссылки анализируются до нескольких минут, лимит 300 в сутки. Видео длиннее 25 минут не принимаются.
+- Sound comes from the YouTube player. On phones it usually stops when the screen locks or the app goes to the background. For background listening, open the queue in YouTube from Export.
+- Links that are new to cosine.club can take a few minutes to analyze, up to 300 a day. Videos longer than 25 minutes are not accepted.
 
-## Устройство
+## Layout
 
-`public/` содержит само приложение, `lib/proxy.js` прокси к API (браузеру cosine.club напрямую не отвечает из-за CORS), `api/proxy.js` функцию для Vercel, `server.mjs` локальный сервер.
+`public/` is the app, `lib/proxy.js` is the API proxy (the browser can't call cosine.club directly because of CORS), `api/proxy.js` is the Vercel function and `server.mjs` is the local server.

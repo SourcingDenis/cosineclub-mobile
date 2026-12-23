@@ -10,35 +10,35 @@ export class ApiError extends Error {
 }
 
 const MESSAGES = {
-  UNAUTHORIZED: 'Нужен действующий API-ключ cosine.club',
-  RATE_LIMITED: 'Слишком много запросов. Подождите минуту',
-  TRACK_NOT_FOUND: 'Трек не найден',
-  PLAYLIST_NOT_FOUND: 'Плейлист не найден',
-  SERVICE_UNAVAILABLE: 'cosine.club сейчас не отвечает. Попробуйте ещё раз',
-  INTERNAL_ERROR: 'На cosine.club произошла ошибка. Попробуйте ещё раз',
-  QUERY_TOO_SHORT: 'Введите хотя бы 2 символа',
+  UNAUTHORIZED: 'A valid cosine.club API key is needed',
+  RATE_LIMITED: 'Too many requests. Wait a minute',
+  TRACK_NOT_FOUND: 'Track not found',
+  PLAYLIST_NOT_FOUND: 'Playlist not found',
+  SERVICE_UNAVAILABLE: 'cosine.club isn’t responding. Try again',
+  INTERNAL_ERROR: 'Something went wrong on cosine.club. Try again',
+  QUERY_TOO_SHORT: 'Type at least 2 characters',
 };
 
 const REASONS = {
-  private_video: 'Это видео закрыто настройками приватности',
-  members_only: 'Видео доступно только спонсорам канала',
-  deleted_video: 'Видео удалено или недоступно',
-  age_restricted: 'У видео возрастное ограничение, cosine.club не может его прослушать',
-  geo_restricted: 'Видео заблокировано в регионе cosine.club',
-  live_stream: 'Прямые эфиры не поддерживаются',
-  invalid_video_id: 'В ссылке неверный идентификатор видео',
-  too_long: 'Видео длиннее 25 минут',
-  drm_protected: 'Трек защищён DRM',
-  spotify_no_preview: 'У трека нет превью в Spotify',
-  timed_out: 'Анализ занял слишком много времени',
-  processing_failed: 'Не удалось проанализировать трек',
-  unsupported_service: 'Этот сервис не поддерживается. Подойдут YouTube, SoundCloud, Bandcamp, Spotify, Apple Music, Beatport, Discogs и Vocaroo',
-  not_a_track: 'Это ссылка не на трек',
-  spotify_non_track: 'Это ссылка не на трек',
-  invalid_url: 'Это не похоже на ссылку',
-  daily_limit: 'Лимит новых ссылок на сутки исчерпан (300)',
-  too_many_pending: 'Слишком много ссылок уже в обработке',
-  service_unavailable: 'cosine.club не ответил вовремя. Попробуйте через минуту',
+  private_video: 'This video is private',
+  members_only: 'This video is for channel members only',
+  deleted_video: 'This video was removed or is unavailable',
+  age_restricted: 'This video is age-restricted, so cosine.club can’t listen to it',
+  geo_restricted: 'This video is blocked in cosine.club’s region',
+  live_stream: 'Live streams aren’t supported',
+  invalid_video_id: 'The video ID in this link is wrong',
+  too_long: 'This video is longer than 25 minutes',
+  drm_protected: 'This track is DRM-protected',
+  spotify_no_preview: 'Spotify has no preview for this track',
+  timed_out: 'The analysis took too long',
+  processing_failed: 'This track couldn’t be analyzed',
+  unsupported_service: 'This service isn’t supported. Use YouTube, SoundCloud, Bandcamp, Spotify, Apple Music, Beatport, Discogs or Vocaroo',
+  not_a_track: 'This link isn’t to a track',
+  spotify_non_track: 'This link isn’t to a track',
+  invalid_url: 'This doesn’t look like a link',
+  daily_limit: 'You’ve used today’s 300 new links',
+  too_many_pending: 'Too many links are already being processed',
+  service_unavailable: 'cosine.club didn’t respond in time. Try again in a minute',
 };
 
 async function request(path, { method = 'GET', query, body, signal } = {}) {
@@ -56,7 +56,7 @@ async function request(path, { method = 'GET', query, body, signal } = {}) {
       });
     } catch (error) {
       if (error.name === 'AbortError') throw error;
-      throw new ApiError('Нет соединения с интернетом', { code: 'OFFLINE' });
+      throw new ApiError('No internet connection', { code: 'OFFLINE' });
     }
     if (res.status === 204) return { data: null, retryAfter: 0 };
     const json = await res.json().catch(() => ({}));
@@ -66,7 +66,7 @@ async function request(path, { method = 'GET', query, body, signal } = {}) {
       await sleep(Math.min(retryAfter || 10, 60) * 1000);
       continue;
     }
-    throw new ApiError(MESSAGES[json.code] ?? json.message ?? `Ошибка ${res.status}`, { code: json.code, status: res.status });
+    throw new ApiError(MESSAGES[json.code] ?? json.message ?? `Error ${res.status}`, { code: json.code, status: res.status });
   }
 }
 
@@ -91,7 +91,7 @@ const SUBMISSION = 's:';
 export const isSubmission = (id) => id.startsWith(SUBMISSION);
 const bareId = (id) => (isSubmission(id) ? id.slice(SUBMISSION.length) : id);
 const submissionTrack = (s) => ({
-  id: SUBMISSION + s.id, artist: '', title: s.title || 'Трек по ссылке',
+  id: SUBMISSION + s.id, artist: '', title: s.title || 'Linked track',
   video: youtubeId(s.url) ?? '', source: s.url, platform: '',
 });
 
@@ -120,7 +120,7 @@ export async function matchNames(names) {
   return data.results.map((r) => (r.track ? toTrack(r.track) : null));
 }
 
-const describe = (r) => REASONS[r.reason] ?? r.message ?? 'Не удалось обработать ссылку';
+const describe = (r) => REASONS[r.reason] ?? r.message ?? 'This link couldn’t be processed';
 
 function settle(result) {
   if (result.tracks?.length) return { tracks: result.tracks.map(toTrack) };
@@ -151,7 +151,7 @@ export async function resolveLink(url, { onPending = () => {}, signal, timeoutMs
     const done = settle(result);
     if (done) return done;
     if (result.status !== 'pending') throw new ApiError(describe(result), { code: 'LINK' });
-    if (Date.now() > deadline) throw new ApiError('Анализ ещё идёт. Откройте эту ссылку чуть позже', { code: 'LINK' });
+    if (Date.now() > deadline) throw new ApiError('Still analyzing. Open this link again a bit later', { code: 'LINK' });
     await sleep(Math.min(Math.max(batch.retryAfter || 3, 1), 15) * 1000);
     signal?.throwIfAborted();
     batch = await request(`links/batches/${batch.data.id}`, { signal });

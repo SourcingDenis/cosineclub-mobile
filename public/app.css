@@ -106,6 +106,7 @@ h1, h2 { text-wrap: balance; overflow-wrap: anywhere; }
 .rows .round { color: var(--muted); }
 .chev { color: var(--muted); transform: rotate(180deg); } .chev svg { width: 16px; height: 16px; }
 .deeper { margin-top: 20px; }
+#report { scroll-margin-top: calc(8px + var(--safe-t)); }
 .missing { list-style: none; padding: 0; margin-top: 16px; }
 .missing li { padding: 10px 0; border-bottom: .5px solid var(--hair); overflow-wrap: anywhere; font-size: 15px; }
 .missing b { font-weight: 400; } .missing span { display: block; color: var(--muted); font-size: 13px; }
@@ -146,7 +147,7 @@ h1, h2 { text-wrap: balance; overflow-wrap: anywhere; }
 .card h2 { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .card p { font-size: 19px; opacity: .82; margin-top: 6px; }
 .match { display: block; margin-top: 12px; font-size: 14px; opacity: .7; }
-.stamp { position: absolute; bottom: 26px; padding: 4px 14px; border: 4px solid; border-radius: 10px; font-size: 28px; letter-spacing: .04em; opacity: 0; background: rgb(0 0 0 / .45); z-index: 3; }
+.stamp { position: absolute; bottom: 26px; padding: 4px 14px; border: 4px solid; border-radius: 10px; font-size: 28px; letter-spacing: .04em; opacity: 0; background: #141416; z-index: 3; }
 .stamp.yes { left: 20px; color: #4be08a; transform: rotate(-10deg); } .stamp.no { right: 20px; color: #ff6b7d; transform: rotate(10deg); }
 .done { align-items: center; text-align: center; gap: 14px; }
 .controls { width: min(100% - 40px, 440px); margin: 0 auto; }

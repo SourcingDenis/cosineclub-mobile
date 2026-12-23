@@ -44,7 +44,7 @@ export const menu = (items, header = '') => sheet(`${header}<div class="menu">${
 export const confirmSheet = async (title, text, action, danger = false) => (await sheet(`
   <h2>${esc(title)}</h2><p>${esc(text)}</p>
   <button class="btn wide ${danger ? 'btn-danger' : ''}" data-pick="yes">${esc(action)}</button>
-  <button class="btn wide soft" data-close>Отмена</button>`)) === 'yes';
+  <button class="btn wide soft" data-close>Cancel</button>`)) === 'yes';
 
 /** Asks for one line of text; null when dismissed or empty. */
 export async function promptSheet(title, value, action) {

@@ -1,5 +1,5 @@
 // Network first, so a new deployment shows up at once; the cache is for offline use.
-const CACHE = 'cosine-shell-v1';
+const CACHE = 'cosine-shell-v2';
 const SHELL = ['/', '/app.css', '/manifest.webmanifest', '/icons/192.png', '/icons/icon.svg',
   '/js/main.js', '/js/views.js', '/js/dig.js', '/js/deck.js', '/js/ui.js', '/js/api.js', '/js/store.js', '/js/player.js', '/js/export.js', '/js/util.js', '/js/icons.js'];
 

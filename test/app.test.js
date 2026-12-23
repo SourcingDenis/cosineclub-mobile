@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleProxy } from '../lib/proxy.js';
 import { deeper, findNames, interleave, mix, orderBy, parseTracklist, sameName } from '../public/js/dig.js';
-import { esc, findLink, plural, youtubeId } from '../public/js/util.js';
+import { esc, findLink, trackCount, youtubeId } from '../public/js/util.js';
 import * as files from '../public/js/export.js';
 
 const t = (id, extra = {}) => ({ id: String(id), artist: `A${id}`, title: `T${id}`, video: `video-${id}`, source: '', ...extra });
@@ -48,7 +48,7 @@ test('proxy passes on 204, errors and Retry-After', async () => {
 });
 
 test('links are found in shared text', () => {
-  assert.equal(findLink('Послушай: https://youtu.be/FkUd5C8ApdI?si=x.'), 'https://youtu.be/FkUd5C8ApdI?si=x');
+  assert.equal(findLink('Listen: https://youtu.be/FkUd5C8ApdI?si=x.'), 'https://youtu.be/FkUd5C8ApdI?si=x');
   assert.equal(findLink('youtu.be/FkUd5C8ApdI'), 'https://youtu.be/FkUd5C8ApdI');
   assert.equal(findLink('Joy Orbison'), null);
   for (const url of ['https://youtu.be/FkUd5C8ApdI', 'https://music.youtube.com/watch?v=FkUd5C8ApdI&list=x', 'https://m.youtube.com/shorts/FkUd5C8ApdI']) {
@@ -56,7 +56,7 @@ test('links are found in shared text', () => {
   }
   assert.equal(youtubeId('https://example.com/watch?v=FkUd5C8ApdI'), null);
   assert.equal(esc('<img src="x">'), '&lt;img src=&quot;x&quot;&gt;');
-  assert.deepEqual([1, 3, 11, 22, 99].map((n) => plural(n, 'трек', 'трека', 'треков')), ['1 трек', '3 трека', '11 треков', '22 трека', '99 треков']);
+  assert.deepEqual([1, 99].map(trackCount), ['1 track', '99 tracks']);
 });
 
 test('tracklists are cleaned up', () => {

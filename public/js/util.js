@@ -25,12 +25,7 @@ export const safeUrl = (url) => (/^https?:\/\//i.test(url ?? '') ? url : null);
 export const watchUrl = (videoId) => `https://www.youtube.com/watch?v=${videoId}`;
 export const thumb = (videoId) => (videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/mqdefault.jpg` : '');
 
-export function plural(n, one, few, many) {
-  const d = n % 10, h = n % 100;
-  const word = d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
-  return `${n} ${word}`;
-}
-export const trackCount = (n) => plural(n, 'трек', 'трека', 'треков');
+export const trackCount = (n) => `${n} ${n === 1 ? 'track' : 'tracks'}`;
 
 export const clock = (sec) => {
   const s = Math.max(0, Math.floor(sec || 0));

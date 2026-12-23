@@ -1,7 +1,7 @@
 {
-  "name": "Cosine — похожая музыка",
+  "name": "Cosine: music that sounds alike",
   "short_name": "Cosine",
-  "lang": "ru",
+  "lang": "en",
   "id": "/",
   "start_url": "/",
   "scope": "/",

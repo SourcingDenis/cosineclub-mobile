@@ -30,20 +30,20 @@ export function flushOutbox() {
       const entry = pending[0];
       try {
         entry.added = await api.addToPlaylist(entry.playlist.id, entry.track.id);
-        if (!entry.added && !undone.has(entry)) toast(`Уже есть в «${entry.playlist.name}»`);
+        if (!entry.added && !undone.has(entry)) toast(`Already in “${entry.playlist.name}”`);
       } catch (error) {
         if (error.code === 'PLAYLIST_NOT_FOUND' || error.status === 403) {
           // Keep the tracks; they go to whichever playlist is chosen next.
           if (store.getTarget()?.id === entry.playlist.id) store.setTarget(null);
-          toast(`Плейлиста «${entry.playlist.name}» больше нет. Выберите другой`);
+          toast(`“${entry.playlist.name}” no longer exists. Choose another playlist`);
           render();
           return;
         }
         if (error.code !== 'TRACK_NOT_FOUND') {
-          toast(`${error.message}. Сохраню позже`);
+          toast(`${error.message}. Will save later`);
           return;
         }
-        toast(`${entry.track.title}: трека больше нет в каталоге`);
+        toast(`${entry.track.title} is no longer in the catalog`);
       }
       pending.shift();
       store.setOutbox(pending);
@@ -55,7 +55,7 @@ export function flushOutbox() {
 function save(track, playlist) {
   const entry = { playlist, track, added: false };
   pending.push(entry);
-  if (!store.setOutbox(pending)) toast('Память телефона заполнена');
+  if (!store.setOutbox(pending)) toast('This device’s storage is full');
   flushOutbox();
   return entry;
 }
@@ -75,16 +75,16 @@ async function unsave(entry) {
 export function forgetAccount() { pending.length = 0; }
 
 /** Asks which playlist to save to: { id, name } or null. */
-export async function choosePlaylist(title = 'Куда добавлять?') {
+export async function choosePlaylist(title = 'Add to…') {
   let lists;
   try { lists = await api.playlists(); } catch (error) { toast(error.message); return null; }
   const pick = await menu([
-    { id: 'new', label: 'Новый плейлист…', icon: 'plus' },
+    { id: 'new', label: 'New playlist…', icon: 'plus' },
     ...lists.map((p) => ({ id: String(p.id), label: p.name, note: String(p.track_count), icon: 'list' })),
   ], `<h2>${esc(title)}</h2>`);
   if (!pick) return null;
   if (pick !== 'new') return { id: pick, name: lists.find((p) => String(p.id) === pick).name };
-  const name = await promptSheet('Новый плейлист', view ? view.title : '', 'Создать');
+  const name = await promptSheet('New playlist', view ? view.title : '', 'Create');
   if (!name) return null;
   try {
     const made = await api.createPlaylist(name);
@@ -93,7 +93,7 @@ export async function choosePlaylist(title = 'Куда добавлять?') {
 }
 
 export async function changeTarget() {
-  const target = await choosePlaylist('Вправо добавляет в…');
+  const target = await choosePlaylist('Right swipes go to…');
   if (!target) return null;
   store.setTarget(target);
   // Tracks stuck on a deleted playlist follow the new choice.
@@ -111,7 +111,7 @@ export async function changeTarget() {
 export function startDeck(newView, tracks, start = 0) {
   view = newView;
   history = [];
-  if (!player.play(tracks, start, view.title)) return toast('Здесь нет треков, которые можно слушать');
+  if (!player.play(tracks, start, view.title)) return toast('There are no playable tracks here');
   showDeck();
 }
 
@@ -122,7 +122,7 @@ export async function verdict(right) {
   if (right) {
     if (api.isSubmission(track.id)) {
       resetCard();
-      return toast('Этого трека нет в каталоге cosine.club, в плейлист его не добавить');
+      return toast('This track isn’t in the cosine.club catalog, so it can’t be added to a playlist');
     }
     busy = true;
     const target = store.getTarget() ?? await changeTarget();
@@ -142,7 +142,7 @@ async function undo() {
   if (!entry) return;
   player.jump(entry.index);
   if (!entry.saved) return;
-  try { await unsave(entry.saved); toast('Убрано из плейлиста'); } catch (error) { toast(error.message); }
+  try { await unsave(entry.saved); toast('Removed from the playlist'); } catch (error) { toast(error.message); }
 }
 
 /** Every few likes, moves the remaining tracks closest to the liked ones to the front. */
@@ -162,7 +162,7 @@ async function rerank() {
     const ordered = ranked.filter((t) => rest.has(t.id)).map((t) => rest.get(t.id));
     ordered.forEach((t) => rest.delete(t.id));
     player.replaceRest([...kept, ...ordered, ...rest.values()]);
-    toast('Колода подстроена под ваш выбор');
+    toast('Deck reordered to match your picks');
   } catch { /* the deck simply keeps its order */ }
 }
 
@@ -191,8 +191,8 @@ const card = (t, cls) => `
     <div class="glow" style="background-image:url('${esc(thumb(t.video))}')"></div>
     <div class="slot"><img src="${esc(thumb(t.video))}" alt=""></div>
     <div class="card-text"><h2>${esc(t.title)}</h2><p>${esc(t.artist)}</p>
-      ${t.score ? `<span class="match">похоже на ${Math.round(t.score * 100)}%</span>` : ''}</div>
-    <b class="stamp yes">БЕРУ</b><b class="stamp no">МИМО</b>
+      ${t.score ? `<span class="match">${Math.round(t.score * 100)}% match</span>` : ''}</div>
+    <b class="stamp yes">KEEP</b><b class="stamp no">SKIP</b>
   </article>`;
 
 let shown = null; // what the card on screen was drawn for
@@ -206,7 +206,7 @@ export function render() {
   if (!current) return;
 
   const playIcon = state.loading ? '<i class="spin"></i>' : state.playing ? icon.pause : icon.play;
-  const playLabel = state.playing ? 'Пауза' : 'Играть';
+  const playLabel = state.playing ? 'Pause' : 'Play';
   const key = `${state.index}:${current.id}:${player.rest[0]?.id}:${state.finished}`;
   if (shown !== key) {
     shown = key;
@@ -214,17 +214,17 @@ export function render() {
       <span class="mini-text"><b>${esc(current.title)}</b><span>${esc(current.artist)}</span></span></button>
       <button class="round" data-act="toggle"></button>`;
     $('#deck').innerHTML = `
-      <header><button class="round" data-act="hide-deck" aria-label="Свернуть">${icon.down}</button>
-        <div><small>${state.finished ? 'Готово' : `${state.index + 1} из ${state.queue.length}`}</small><b>${esc(state.from)}</b></div>
-        <button class="round" data-act="deck-menu" aria-label="Ещё" ${state.finished ? 'disabled' : ''}>${icon.more}</button></header>
+      <header><button class="round" data-act="hide-deck" aria-label="Minimize">${icon.down}</button>
+        <div><small>${state.finished ? 'Done' : `${state.index + 1} of ${state.queue.length}`}</small><b>${esc(state.from)}</b></div>
+        <button class="round" data-act="deck-menu" aria-label="More" ${state.finished ? 'disabled' : ''}>${icon.more}</button></header>
       <div class="stack">${state.finished ? doneCard() : `${player.rest[0] ? card(player.rest[0], 'under') : ''}${card(current, 'top')}`}</div>
       <div class="controls">
-        <div class="seek"><input type="range" min="0" max="1000" value="0" aria-label="Позиция" ${state.finished ? 'disabled' : ''}><span id="now">0:00</span><span id="total"></span></div>
+        <div class="seek"><input type="range" min="0" max="1000" value="0" aria-label="Position" ${state.finished ? 'disabled' : ''}><span id="now">0:00</span><span id="total"></span></div>
         <div class="verdicts">
-          <button class="v no" data-act="left" aria-label="Мимо" ${state.finished ? 'disabled' : ''}>${icon.close}</button>
-          <button class="v small" data-act="undo" aria-label="Вернуть предыдущий">${icon.undo}</button>
+          <button class="v no" data-act="left" aria-label="Skip" ${state.finished ? 'disabled' : ''}>${icon.close}</button>
+          <button class="v small" data-act="undo" aria-label="Undo last swipe">${icon.undo}</button>
           <button class="v small" data-act="toggle" ${state.finished ? 'disabled' : ''}></button>
-          <button class="v yes" data-act="right" aria-label="Добавить в плейлист" ${state.finished ? 'disabled' : ''}>${icon.check}</button>
+          <button class="v yes" data-act="right" aria-label="Add to playlist" ${state.finished ? 'disabled' : ''}>${icon.check}</button>
         </div>
         <button class="target" data-act="target"></button>
       </div>`;
@@ -233,15 +233,15 @@ export function render() {
   document.querySelectorAll('[data-act="toggle"]').forEach((b) => { b.innerHTML = playIcon; b.ariaLabel = playLabel; });
   $('[data-act="undo"]').disabled = !history.length;
   const target = store.getTarget();
-  $('.target').innerHTML = `${icon.library}<span>${target ? `Вправо: <b>${esc(target.name)}</b>` : 'Выбрать плейлист'}</span>`;
+  $('.target').innerHTML = `${icon.library}<span>${target ? `Right swipe: <b>${esc(target.name)}</b>` : 'Choose a playlist'}</span>`;
   place();
 }
 
 function doneCard() {
   const count = history.filter((h) => h.right).length;
-  return `<article class="card done"><h2>Колода разобрана</h2>
-    <p>${count ? `Добавлено в плейлист: ${count}` : 'В этот раз ничего не взяли'}</p>
-    <button class="btn" data-act="hide-deck">Закрыть</button></article>`;
+  return `<article class="card done"><h2>End of the deck</h2>
+    <p>${count ? `Added to playlists: ${count}` : 'Nothing kept this time'}</p>
+    <button class="btn" data-act="hide-deck">Close</button></article>`;
 }
 
 /** The YouTube frame must not move in the DOM (it would reload), so it floats over the active slot. */
@@ -331,9 +331,9 @@ function tick() {
 }
 
 const NOTICES = {
-  unavailable: 'YouTube не загрузился. Проверьте соединение',
-  skipped: 'Видео недоступно, включаю следующее',
-  blocked: 'YouTube не даёт воспроизводить видео. Выключите VPN или iCloud Private Relay',
+  unavailable: 'YouTube didn’t load. Check your connection',
+  skipped: 'Video unavailable, playing the next one',
+  blocked: 'YouTube is blocking playback. Turn off your VPN or iCloud Private Relay',
 };
 
 export function initDeck({ trackMenu }) {
@@ -344,7 +344,7 @@ export function initDeck({ trackMenu }) {
       if (kind !== 'tap') return toast(NOTICES[kind], 5000);
       // Lets the tap reach YouTube's own play button.
       document.body.classList.add('need-tap');
-      if (open) toast('Нажмите ▶ на самом видео', 5000);
+      if (open) toast('Tap ▶ on the video itself', 5000);
     },
   });
   bindDrag();

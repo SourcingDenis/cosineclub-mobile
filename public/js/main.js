@@ -37,17 +37,17 @@ async function loadPlaylist(kind, arg, params) {
   const filters = Object.fromEntries(FILTERS.filter((f) => params.get(f)).map((f) => [f, params.get(f)]));
   if (kind === 'similar') {
     const { source, tracks } = await api.similar(arg, { filters });
-    return { hash, kind, filters, tracks, title: source.title, subtitle: ['Похожие треки', source.artist].filter(Boolean).join(' · '),
+    return { hash, kind, filters, tracks, title: source.title, subtitle: ['Similar tracks', source.artist].filter(Boolean).join(' · '),
       art: source.video || artOf(tracks), seeds: [arg], source, canFilter: true, adaptive: true };
   }
   if (kind === 'mix') {
     const seeds = (params.get('ids') ?? '').split(',').filter(Boolean);
-    if (!seeds.length) throw new Error('В миксе нет треков');
+    if (!seeds.length) throw new Error('This mix has no tracks');
     const strategy = params.get('by') === 'centroid' ? 'centroid' : 'best_match';
     const { sources, tracks } = await dig.mix(api, seeds, strategy, { filters });
     const names = sources.map((s) => s.title);
-    return { hash, kind, filters, strategy, tracks, seeds: sources.map((s) => s.id), title: names.slice(0, 2).join(' + ') + (names.length > 2 ? ` и ещё ${names.length - 2}` : ''),
-      subtitle: 'Микс', art: artOf(sources) || artOf(tracks), canFilter: true, adaptive: true };
+    return { hash, kind, filters, strategy, tracks, seeds: sources.map((s) => s.id), title: names.slice(0, 2).join(' + ') + (names.length > 2 ? ` + ${names.length - 2} more` : ''),
+      subtitle: 'Mix', art: artOf(sources) || artOf(tracks), canFilter: true, adaptive: true };
   }
   if (kind === 'playlist') {
     const p = await api.playlist(arg);
@@ -55,10 +55,10 @@ async function loadPlaylist(kind, arg, params) {
   }
   if (kind === 'favorites') {
     const tracks = store.getFavorites();
-    return { hash, kind, tracks, title: 'Избранное', subtitle: 'На этом устройстве', art: artOf(tracks) };
+    return { hash, kind, tracks, title: 'Favorites', subtitle: 'On this device', art: artOf(tracks) };
   }
   const saved = store.findSaved(hash);
-  if (!saved) throw new Error('Этой подборки на устройстве нет');
+  if (!saved) throw new Error('This playlist isn’t on this device');
   return { ...saved, kind };
 }
 
@@ -67,14 +67,14 @@ async function openPlaylist(kind, arg, params) {
   const { hash } = location;
   let view = cache.get(hash);
   if (!view) {
-    screen.innerHTML = views.loading(kind === 'similar' || kind === 'mix' ? 'Ищу похожие треки' : '');
+    screen.innerHTML = views.loading(kind === 'similar' || kind === 'mix' ? 'Finding similar tracks' : '');
     try {
       view = await loadPlaylist(kind, arg, params);
     } catch (error) {
       const saved = store.findSaved(hash);
       if (error.code === 'UNAUTHORIZED' || !saved) throw error;
       view = { ...saved, kind: 'local' };
-      toast('Показываю сохранённую копию');
+      toast('Showing the saved copy');
     }
     if (token !== route) return;
     if (kind === 'similar' || kind === 'mix') {
@@ -95,7 +95,7 @@ const snapshot = (view) => ({ hash: view.hash, title: view.title, subtitle: view
 
 function saveLocal(title, subtitle, tracks) {
   const hash = localHash();
-  if (!store.saveMix({ hash, title, subtitle, art: artOf(tracks), tracks })) { toast('Память телефона заполнена'); return null; }
+  if (!store.saveMix({ hash, title, subtitle, art: artOf(tracks), tracks })) { toast('This device’s storage is full'); return null; }
   return hash;
 }
 
@@ -136,17 +136,17 @@ async function render() {
 
 async function openLink(url) {
   const token = route;
-  screen.innerHTML = views.loading('Проверяю ссылку');
+  screen.innerHTML = views.loading('Checking the link');
   const abort = searchAbort = new AbortController();
   const found = await api.resolveLink(url ?? '', {
     signal: abort.signal,
-    onPending: () => { if (token === route) screen.innerHTML = views.loading('Трек новый, cosine.club его слушает. Обычно это занимает до пары минут'); },
+    onPending: () => { if (token === route) screen.innerHTML = views.loading('This track is new, so cosine.club is listening to it. It can take a few minutes'); },
   });
   if (token !== route) return;
   if (found.submission) return location.replace(similarHash(found.submission));
   if (found.tracks.length === 1) return location.replace(similarHash(found.tracks[0].id));
   // A release: show its tracks and let the user pick.
-  current = { hash: location.hash, kind: 'release', title: 'Треки по ссылке', subtitle: 'Выберите трек и найдите похожие', art: artOf(found.tracks), tracks: found.tracks };
+  current = { hash: location.hash, kind: 'release', title: 'Tracks from the link', subtitle: 'Pick a track and find similar ones', art: artOf(found.tracks), tracks: found.tracks };
   drawPlaylist();
 }
 
@@ -160,7 +160,7 @@ async function runSearch(q) {
   const tracks = await api.search(q.trim().slice(0, 200), { signal: abort.signal });
   if (token !== route || abort.signal.aborted) return;
   listed = tracks;
-  box.innerHTML = tracks.length ? views.rows(tracks) : views.empty('Ничего не нашлось', 'Ищите по артисту и названию или вставьте ссылку на трек.');
+  box.innerHTML = tracks.length ? views.rows(tracks) : views.empty('Nothing found', 'Search by artist and title, or paste a track link.');
 }
 
 function openText(text) {
@@ -175,10 +175,10 @@ const shareText = async (title, text) => {
   if (navigator.share) {
     try { await navigator.share({ title, text }); return; } catch (error) { if (error.name === 'AbortError') return; }
   }
-  await copy(text, 'Скопировано');
+  await copy(text, 'Copied');
 };
 async function copy(text, done) {
-  try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('Браузер не дал скопировать'); }
+  try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('The browser blocked copying'); }
 }
 const openTab = (url) => { if (safeUrl(url)) window.open(url, '_blank', 'noopener'); };
 const go = (hash) => {
@@ -195,35 +195,35 @@ async function trackMenu(t) {
   const inBasket = store.getBasket().some((b) => b.id === t.id);
   const fav = store.isFavorite(t.id);
   const pick = await menu([
-    { id: 'similar', label: 'Найти похожие', icon: 'similar' },
-    { id: 'basket', label: inBasket ? 'Убрать из микса' : 'Добавить в микс', icon: 'mix' },
-    inCatalog && { id: 'add', label: 'Добавить в плейлист…', icon: 'plus' },
-    { id: 'favorite', label: fav ? 'Убрать из избранного' : 'В избранное', icon: fav ? 'starred' : 'star' },
-    view?.tracks.length > 2 && { id: 'order', label: 'Порядок для сета: от этого трека', icon: 'sort' },
-    t.video && { id: 'youtube', label: 'Открыть в YouTube', icon: 'play' },
-    safeUrl(t.source) && t.platform && { id: 'source', label: `Открыть релиз (${t.platform})`, icon: 'link' },
-    { id: 'apple', label: 'Искать в Apple Music', icon: 'search' },
-    { id: 'spotify', label: 'Искать в Spotify', icon: 'search' },
-    { id: 'share', label: 'Поделиться', icon: 'share' },
-    view?.kind === 'cosine' && { id: 'remove', label: 'Удалить из плейлиста', icon: 'trash', danger: true },
+    { id: 'similar', label: 'Find similar tracks', icon: 'similar' },
+    { id: 'basket', label: inBasket ? 'Remove from mix' : 'Add to mix', icon: 'mix' },
+    inCatalog && { id: 'add', label: 'Add to playlist…', icon: 'plus' },
+    { id: 'favorite', label: fav ? 'Remove from Favorites' : 'Add to Favorites', icon: fav ? 'starred' : 'star' },
+    view?.tracks.length > 2 && { id: 'order', label: 'Set order: start from this track', icon: 'sort' },
+    t.video && { id: 'youtube', label: 'Open in YouTube', icon: 'play' },
+    safeUrl(t.source) && t.platform && { id: 'source', label: `Open release (${t.platform})`, icon: 'link' },
+    { id: 'apple', label: 'Search Apple Music', icon: 'search' },
+    { id: 'spotify', label: 'Search Spotify', icon: 'search' },
+    { id: 'share', label: 'Share', icon: 'share' },
+    view?.kind === 'cosine' && { id: 'remove', label: 'Remove from playlist', icon: 'trash', danger: true },
   ], views.trackHeader(t));
 
   if (pick === 'similar') go(similarHash(t.id));
   else if (pick === 'basket') toggleBasket(t);
   else if (pick === 'add') {
     const target = await choosePlaylist();
-    if (target) toast(await api.addToPlaylist(target.id, t.id) ? `Добавлено в «${target.name}»` : 'Уже в плейлисте');
+    if (target) toast(await api.addToPlaylist(target.id, t.id) ? `Added to “${target.name}”` : 'Already in the playlist');
   } else if (pick === 'favorite') {
     const now = store.toggleFavorite(t);
-    toast(now === null ? 'Память телефона заполнена' : now ? 'В избранном' : 'Убрано из избранного');
+    toast(now === null ? 'This device’s storage is full' : now ? 'Added to Favorites' : 'Removed from Favorites');
     if (view?.kind === 'favorites') render();
   } else if (pick === 'order') {
-    toast('Считаю порядок…');
+    toast('Working out the order…');
     const tracks = await dig.orderBy(api, t, view.tracks);
     view.tracks = tracks;
     if (store.findSaved(view.hash)) store.saveMix(snapshot(view));
     if (current === view) drawPlaylist();
-    toast('Готово: дальше по списку звучание всё дальше от первого трека');
+    toast('Done: the further down, the less it sounds like the first track');
   } else if (pick === 'youtube') openTab(watchUrl(t.video));
   else if (pick === 'source') openTab(t.source);
   else if (pick === 'apple') openTab(`https://music.apple.com/search?term=${q}`);
@@ -233,7 +233,7 @@ async function trackMenu(t) {
     await api.removeFromPlaylist(view.id, t.id);
     view.tracks = view.tracks.filter((x) => x.id !== t.id);
     if (current === view) drawPlaylist();
-    toast('Удалено из плейлиста');
+    toast('Removed from the playlist');
   }
 }
 
@@ -241,23 +241,23 @@ function toggleBasket(t) {
   const basket = store.getBasket();
   if (basket.some((b) => b.id === t.id)) {
     store.setBasket(basket.filter((b) => b.id !== t.id));
-    return toast('Убрано из микса');
+    return toast('Removed from the mix');
   }
-  if (basket.length >= store.MIX_MAX) return toast(`В миксе уже ${store.MIX_MAX} треков`);
+  if (basket.length >= store.MIX_MAX) return toast(`The mix already has ${store.MIX_MAX} tracks`);
   store.setBasket([...basket, t]);
-  toast(`В миксе: ${basket.length + 1}. Собрать можно на главной`);
+  toast(`In the mix: ${basket.length + 1}. Make it from the Dig tab`);
 }
 
 async function viewMenu() {
   const view = current;
   const own = view.kind === 'cosine';
   const pick = await menu([
-    view.tracks.length > 1 && !view.seeds && { id: 'similar', label: 'Похожие на весь плейлист', icon: 'similar' },
-    { id: 'cosine', label: own ? 'Копировать в другой плейлист…' : 'Сохранить в cosine.club…', icon: 'library' },
-    { id: 'export', label: 'Экспорт…', icon: 'share' },
-    (own || view.kind === 'local') && { id: 'rename', label: 'Переименовать', icon: 'edit' },
-    own && { id: 'public', label: view.isPublic ? 'Сделать приватным' : 'Сделать публичным', icon: 'link' },
-    own && { id: 'delete', label: 'Удалить плейлист', icon: 'trash', danger: true },
+    view.tracks.length > 1 && !view.seeds && { id: 'similar', label: 'Similar to the whole playlist', icon: 'similar' },
+    { id: 'cosine', label: own ? 'Copy to another playlist…' : 'Save to cosine.club…', icon: 'library' },
+    { id: 'export', label: 'Export…', icon: 'share' },
+    (own || view.kind === 'local') && { id: 'rename', label: 'Rename', icon: 'edit' },
+    own && { id: 'public', label: view.isPublic ? 'Make private' : 'Make public', icon: 'link' },
+    own && { id: 'delete', label: 'Delete playlist', icon: 'trash', danger: true },
   ], `<h2>${esc(view.title)}</h2>`);
 
   if (pick === 'similar') {
@@ -268,7 +268,7 @@ async function viewMenu() {
   } else if (pick === 'cosine') await saveToCosine(view);
   else if (pick === 'export') await exportMenu(view);
   else if (pick === 'rename') {
-    const name = await promptSheet('Название', view.title, 'Сохранить');
+    const name = await promptSheet('Name', view.title, 'Save');
     if (!name) return;
     if (own) await api.updatePlaylist(view.id, { name });
     view.title = name;
@@ -277,8 +277,8 @@ async function viewMenu() {
   } else if (pick === 'public') {
     await api.updatePlaylist(view.id, { is_public: !view.isPublic });
     view.isPublic = !view.isPublic;
-    toast(view.isPublic ? 'Плейлист виден всем' : 'Плейлист виден только вам');
-  } else if (pick === 'delete' && await confirmSheet('Удалить плейлист?', `«${view.title}» исчезнет из вашего аккаунта cosine.club. Вернуть его нельзя.`, 'Удалить', true)) {
+    toast(view.isPublic ? 'Anyone can see this playlist' : 'Only you can see this playlist');
+  } else if (pick === 'delete' && await confirmSheet('Delete playlist?', `“${view.title}” will be deleted from your cosine.club account. This can’t be undone.`, 'Delete', true)) {
     await api.deletePlaylist(view.id);
     if (store.getTarget()?.id === view.id) store.setTarget(null);
     location.hash = '#/library';
@@ -287,35 +287,35 @@ async function viewMenu() {
 
 async function saveToCosine(view) {
   const tracks = view.tracks.filter((t) => !api.isSubmission(t.id));
-  if (!tracks.length) return toast('Этих треков нет в каталоге cosine.club');
-  const target = await choosePlaylist('Сохранить в…');
+  if (!tracks.length) return toast('These tracks aren’t in the cosine.club catalog');
+  const target = await choosePlaylist('Save to…');
   if (!target) return;
   let done = 0;
   try {
     for (const t of tracks) { // one by one, to keep the order
-      if (done % 5 === 0) toast(`Сохраняю ${done} из ${tracks.length}`, 60_000);
+      if (done % 5 === 0) toast(`Saving ${done} of ${tracks.length}`, 60_000);
       await api.addToPlaylist(target.id, t.id);
       done++;
     }
-    toast(`«${target.name}»: сохранено`);
+    toast(`Saved to “${target.name}”`);
   } catch (error) {
-    toast(`Сохранено ${done} из ${tracks.length}. ${error.message}`, 6000);
+    toast(`Saved ${done} of ${tracks.length}. ${error.message}`, 6000);
   }
 }
 
 async function exportMenu({ title, tracks }) {
   const queues = files.toYouTubeQueues(tracks);
   const pick = await menu([
-    ...queues.map((_, i) => ({ id: `yt${i}`, label: queues.length > 1 ? `Открыть в YouTube, часть ${i + 1}` : 'Открыть в YouTube', note: 'Очередь до 50 треков', icon: 'play' })),
-    { id: 'names', label: 'Скопировать список', note: '«Артист - Название», для переноса в Apple Music и Spotify', icon: 'list' },
-    { id: 'links', label: 'Скопировать ссылки', icon: 'link' },
-    { id: 'csv', label: 'Файл CSV', icon: 'share' },
-    { id: 'm3u', label: 'Файл M3U', icon: 'share' },
-    { id: 'json', label: 'Файл JSON', icon: 'share' },
-  ], '<h2>Экспорт</h2>');
+    ...queues.map((_, i) => ({ id: `yt${i}`, label: queues.length > 1 ? `Open in YouTube, part ${i + 1}` : 'Open in YouTube', note: 'A queue of up to 50 tracks', icon: 'play' })),
+    { id: 'names', label: 'Copy the list', note: '“Artist - Title”, for moving to Apple Music or Spotify', icon: 'list' },
+    { id: 'links', label: 'Copy links', icon: 'link' },
+    { id: 'csv', label: 'CSV file', icon: 'share' },
+    { id: 'm3u', label: 'M3U file', icon: 'share' },
+    { id: 'json', label: 'JSON file', icon: 'share' },
+  ], '<h2>Export</h2>');
   if (pick?.startsWith('yt')) openTab(queues[pick.slice(2)]);
-  else if (pick === 'names') await copy(files.toNames(tracks), 'Список скопирован');
-  else if (pick === 'links') await copy(files.toLinks(tracks), 'Ссылки скопированы');
+  else if (pick === 'names') await copy(files.toNames(tracks), 'List copied');
+  else if (pick === 'links') await copy(files.toLinks(tracks), 'Links copied');
   else if (pick === 'csv') await files.sendFile(files.fileName(title, 'csv'), 'text/csv', files.toCSV(tracks));
   else if (pick === 'm3u') await files.sendFile(files.fileName(title, 'm3u8'), 'audio/x-mpegurl', files.toM3U(title, tracks));
   else if (pick === 'json') await files.sendFile(files.fileName(title, 'json'), 'application/json', files.toJSON(title, tracks));
@@ -333,15 +333,15 @@ async function filterSheet() {
 async function settings() {
   const target = store.getTarget();
   const pick = await menu([
-    { id: 'target', label: 'Плейлист для свайпа вправо', note: target?.name ?? 'Не выбран', icon: 'library' },
-    { id: 'heard', label: 'Забыть услышанное', icon: 'eyeOff' },
-    store.getKey() && { id: 'out', label: 'Выйти', icon: 'close', danger: true },
-  ], '<h2>Настройки</h2>');
+    { id: 'target', label: 'Playlist for right swipes', note: target?.name ?? 'Not chosen', icon: 'library' },
+    { id: 'heard', label: 'Clear heard tracks', icon: 'eyeOff' },
+    store.getKey() && { id: 'out', label: 'Sign out', icon: 'close', danger: true },
+  ], '<h2>Settings</h2>');
   if (pick === 'target') await changeTarget();
-  else if (pick === 'heard') { store.clearHeard(); toast('История прослушивания очищена'); }
+  else if (pick === 'heard') { store.clearHeard(); toast('Heard tracks cleared'); }
   else if (pick === 'out') {
     const waiting = store.getOutbox().length;
-    if (waiting && !await confirmSheet('Выйти?', `Ещё не сохранено треков: ${waiting}. Они пропадут.`, 'Выйти', true)) return;
+    if (waiting && !await confirmSheet('Sign out?', `Tracks not saved yet: ${waiting}. They will be lost.`, 'Sign out', true)) return;
     store.signOut();
     forgetAccount();
     cache.clear();
@@ -356,26 +356,26 @@ async function runImport(text) {
   const token = route;
   const box = $('#report');
   const { links, names, skipped } = dig.parseTracklist(text);
-  if (links.length > 100) return toast('За один раз можно до 100 ссылок');
+  if (links.length > 100) return toast('Up to 100 links at a time');
   const found = [];
-  const missing = skipped.map((input) => ({ input, reason: 'Нужно «Артист - Название»' }));
-  box.innerHTML = views.loading('Ищу треки');
+  const missing = skipped.map((input) => ({ input, reason: 'Needs “Artist - Title”' }));
+  box.innerHTML = views.loading('Finding tracks');
   try {
     if (names.length) {
-      (await dig.findNames(api, names)).forEach((t, i) => (t ? found.push(t) : missing.push({ input: names[i], reason: 'Нет в каталоге' })));
+      (await dig.findNames(api, names)).forEach((t, i) => (t ? found.push(t) : missing.push({ input: names[i], reason: 'Not in the catalog' })));
     }
     if (links.length) {
       let results = await api.lookupLinks(links);
       const fresh = results.filter((r) => r.state === 'new').map((r) => r.input);
-      if (fresh.length && token === route && await confirmSheet('Есть новые ссылки', `cosine.club ещё не слышал ${fresh.length} из ${links.length}. Отправить на анализ? Это может занять несколько минут и расходует лимит: 300 ссылок в сутки.`, 'Отправить')) {
+      if (fresh.length && token === route && await confirmSheet('Some links are new', `cosine.club hasn’t heard ${fresh.length} of ${links.length} yet. Submit them for analysis? It can take a few minutes and counts toward the limit of 300 new links a day.`, 'Submit')) {
         const sent = new Map((await api.submitLinks(fresh, {
-          onProgress: (done, all) => { if (token === route) box.innerHTML = views.loading(`Готово ${done} из ${all}`); },
+          onProgress: (done, all) => { if (token === route) box.innerHTML = views.loading(`${done} of ${all} done`); },
         })).map((r) => [r.input, r]));
         results = results.map((r) => sent.get(r.input) ?? r);
       }
       for (const r of results) {
         if (r.state === 'ok') found.push(...r.tracks);
-        else missing.push({ input: r.input, reason: r.state === 'new' ? 'Не проанализирована' : r.reason });
+        else missing.push({ input: r.input, reason: r.state === 'new' ? 'Not analyzed' : r.reason });
       }
     }
   } catch (error) {
@@ -383,9 +383,11 @@ async function runImport(text) {
     return;
   }
   const tracks = dig.interleave([found]);
-  const day = new Date().toLocaleDateString('ru', { day: 'numeric', month: 'long' });
-  const hash = tracks.length ? saveLocal(`Импорт, ${day}`, 'Треклист', tracks) : null;
-  if (token === route) box.innerHTML = views.report(hash ? tracks.length : 0, missing, hash);
+  const day = new Date().toLocaleDateString('en', { day: 'numeric', month: 'long' });
+  const hash = tracks.length ? saveLocal(`Import, ${day}`, 'Tracklist', tracks) : null;
+  if (token !== route) return;
+  box.innerHTML = views.report(hash ? tracks.length : 0, missing, hash);
+  box.scrollIntoView({ behavior: 'smooth' });
 }
 
 // ---- Events ----
@@ -399,7 +401,7 @@ const actions = {
   filters: filterSheet,
   'view-menu': viewMenu,
   'track-menu': (el) => trackMenu(listed[el.dataset.i]),
-  'play-track': (el) => startDeck(current ?? { title: 'Поиск' }, listed, Number(el.dataset.i)),
+  'play-track': (el) => startDeck(current ?? { title: 'Search' }, listed, Number(el.dataset.i)),
   'play-all': () => startDeck(current, listed),
   shuffle: () => startDeck({ ...current, adaptive: false }, shuffled(listed)),
   strategy: (el) => { location.replace(mixHash(current.seeds, el.dataset.value, current.filters)); },
@@ -411,24 +413,24 @@ const actions = {
     try { key = (await navigator.clipboard.readText()).trim(); } catch { /* handled below */ }
     if (key && !/\s/.test(key)) return forms.login({ key });
     screen.querySelector('details').open = true;
-    toast(key ? 'В буфере не ключ. Скопируйте его на странице cosine.club' : 'Вставьте ключ в поле ниже');
+    toast(key ? 'That isn’t a key. Copy it from the cosine.club page' : 'Paste the key into the field below');
   },
   async paste(el) {
     let text = '';
-    try { text = await navigator.clipboard.readText(); } catch { toast('Вставьте ссылку в поле вручную'); }
+    try { text = await navigator.clipboard.readText(); } catch { toast('Paste the link into the field yourself'); }
     if (text.trim()) openText(text); else el.form.elements.q.focus();
   },
   'save-view': () => {
     if (store.findSaved(current.hash)) {
       store.removeMix(current.hash);
-      toast('Убрано с устройства');
+      toast('Removed from this device');
     } else {
-      toast(store.saveMix(snapshot(current)) ? 'Сохранено на устройстве' : 'Память телефона заполнена');
+      toast(store.saveMix(snapshot(current)) ? 'Saved on this device' : 'This device’s storage is full');
     }
     drawPlaylist();
   },
   async 'new-playlist'() {
-    const name = await promptSheet('Новый плейлист', '', 'Создать');
+    const name = await promptSheet('New playlist', '', 'Create');
     if (!name) return;
     await api.createPlaylist(name);
     render();
@@ -436,12 +438,12 @@ const actions = {
   async deeper(el) {
     const view = current;
     el.disabled = true;
-    el.innerHTML = '<i class="spin"></i>Слушаю соседей';
+    el.innerHTML = '<i class="spin"></i>Digging';
     try {
       const { tracks, offset } = await dig.deeper(api, view.seeds, view.tracks, view.offset ?? 0, { filters: view.filters, strategy: view.strategy });
       view.offset = offset;
       view.tracks = [...view.tracks, ...tracks];
-      toast(tracks.length ? `Нашлось ещё: ${tracks.length}` : 'Здесь новых треков нет. Нажмите ещё раз, чтобы взять следующих соседей');
+      toast(tracks.length ? `New tracks: ${tracks.length}` : 'Nothing new this time. Tap again to look further');
     } finally {
       if (current === view) drawPlaylist();
     }
@@ -464,7 +466,7 @@ const forms = {
       render();
     } catch (error) {
       store.setKey('');
-      toast(error.code === 'UNAUTHORIZED' ? 'cosine.club не принял этот ключ' : error.message);
+      toast(error.code === 'UNAUTHORIZED' ? 'cosine.club didn’t accept this key' : error.message);
     }
   },
 };
